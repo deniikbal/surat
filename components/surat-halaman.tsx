@@ -2,17 +2,19 @@
 
 import { useCallback, useEffect, useState } from "react"
 import {
+  ArrowDownUpIcon,
   CheckCircle2Icon,
   ChevronLeftIcon,
   ChevronRightIcon,
+  CircleDotIcon,
   FileTextIcon,
   InboxIcon,
+  HourglassIcon,
   PencilIcon,
   PlusIcon,
   SearchIcon,
   SendIcon,
   Trash2Icon,
-  TimerIcon,
   XIcon,
 } from "lucide-react"
 
@@ -32,9 +34,8 @@ import {
   AlertDialogMedia,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card } from "@/components/ui/card"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group"
 import { ExportPdfButton } from "@/components/export-pdf-button"
@@ -71,6 +72,8 @@ export function SuratHalaman({ jenis }: { jenis: Jenis }) {
   const [status, setStatus] = useState("Semua")
   const [q, setQ] = useState("")
   const [debouncedQ, setDebouncedQ] = useState("")
+  const [bulan, setBulan] = useState("")
+  const [sort, setSort] = useState<"baru" | "lama">("baru")
   const [formOpen, setFormOpen] = useState(false)
   const [edit, setEdit] = useState<Surat | null>(null)
   const [del, setDel] = useState<Surat | null>(null)
@@ -86,6 +89,8 @@ export function SuratHalaman({ jenis }: { jenis: Jenis }) {
   const load = useCallback(async () => {
     const params = new URLSearchParams({ jenis, page: String(page), per_page: String(PER_PAGE) })
     if (status !== "Semua") params.set("status", status)
+    if (bulan) params.set("bulan", bulan)
+    if (sort === "lama") params.set("sort", "lama")
     if (debouncedQ.trim()) params.set("q", debouncedQ.trim())
     try {
       const res = await fetch(`/api/surat?${params}`)
@@ -96,7 +101,7 @@ export function SuratHalaman({ jenis }: { jenis: Jenis }) {
     } catch {
       setRows([])
     }
-  }, [jenis, status, debouncedQ, page])
+  }, [jenis, status, debouncedQ, page, bulan, sort])
 
   useEffect(() => {
     setRows(null)
@@ -139,29 +144,30 @@ export function SuratHalaman({ jenis }: { jenis: Jenis }) {
 
   const totalPages = Math.max(1, Math.ceil(total / PER_PAGE))
 
-  // kartu statistik per status + total
-  const statCards = [
-    { label: "Total", value: stats.total ?? 0, icon: isMasuk ? InboxIcon : SendIcon, tone: "bg-primary/10 text-primary" },
-    ...STATUS[jenis].map((s) => ({
-      label: s,
-      value: stats[s] ?? 0,
-      icon: s === "Selesai" || s === "Dikirim" ? CheckCircle2Icon : TimerIcon,
-      tone:
-        s === "Selesai" || s === "Dikirim"
-          ? "bg-success/10 text-success"
-          : s === "Belum Diproses" || s === "Draft"
-            ? "bg-warning/10 text-warning"
-            : "bg-info/10 text-info",
-    })),
-  ]
+  // Ikon dipilih per tahap status: tunggu, dikerjakan, selesai.
+  const ICON_PER_STATUS: Record<string, typeof InboxIcon> = {
+    "Belum Diproses": InboxIcon,
+    Draft: PencilIcon,
+    "Dalam Proses": HourglassIcon,
+    Selesai: CheckCircle2Icon,
+    Dikirim: CheckCircle2Icon,
+    Arsip: CircleDotIcon,
+  }
+
+  // Hierarki kartu: Total adalah ringkasan (kartu lebar), tiga status adalah rincian.
+  const statusCards = STATUS[jenis].map((s) => ({
+    label: s,
+    value: stats[s] ?? 0,
+    icon: ICON_PER_STATUS[s] ?? CircleDotIcon,
+  }))
 
   return (
-    <Shell>
+    <Shell wide>
       <div className="space-y-4">
         {/* Header + tombol create */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <span className={cn("grid size-9 place-items-center rounded-lg", statCards[0].tone)}>
+            <span className="grid size-9 place-items-center rounded-lg bg-primary/10 text-primary">
               {isMasuk ? <InboxIcon className="size-4.5" /> : <SendIcon className="size-4.5" />}
             </span>
             <div>
@@ -176,15 +182,24 @@ export function SuratHalaman({ jenis }: { jenis: Jenis }) {
           </Button>
         </div>
 
-        {/* Kartu statistik */}
+        {/* Total sebagai ringkasan, status sebagai rincian */}
         <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-          {statCards.map((c) => (
+          <Card className="col-span-2 p-4 xl:col-span-1">
+            <div className="mb-2 flex items-center gap-1.5 text-primary">
+              <span className="grid size-5 place-items-center rounded bg-primary/10">
+                {isMasuk ? <InboxIcon className="size-3.5" /> : <SendIcon className="size-3.5" />}
+              </span>
+              <span className="text-[11px] font-medium">Total {isMasuk ? "masuk" : "keluar"}</span>
+            </div>
+            <p className="text-2xl font-bold tabular-nums">{stats.total ?? 0}</p>
+          </Card>
+          {statusCards.map((c) => (
             <Card key={c.label} className="p-4">
-              <div className={cn("mb-2 grid size-8 place-items-center rounded-lg", c.tone)}>
-                <c.icon className="size-4" />
+              <div className="mb-2 flex items-center gap-1.5 text-muted-foreground">
+                <c.icon className="size-3.5" aria-hidden="true" />
+                <span className="text-[11px] font-medium">{c.label}</span>
               </div>
-              <p className="font-mono text-2xl font-bold tabular-nums">{c.value}</p>
-              <p className="text-xs text-muted-foreground">{c.label}</p>
+              <p className="text-2xl font-bold tabular-nums">{c.value}</p>
             </Card>
           ))}
         </div>
@@ -200,18 +215,30 @@ export function SuratHalaman({ jenis }: { jenis: Jenis }) {
             className="flex-wrap"
           >
             {["Semua", ...STATUS[jenis]].map((s) => (
-              <ToggleGroupItem key={s} value={s} className="gap-1.5 rounded-full px-3 text-xs font-semibold data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">
+              <ToggleGroupItem
+                key={s}
+                value={s}
+                aria-label={`${s}, ${s === "Semua" ? (stats.total ?? 0) : (stats[s] ?? 0)} surat`}
+                className="gap-1.5 rounded-lg px-3 text-xs font-semibold aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+              >
                 {s}
-                <Badge variant={status === s ? "secondary" : "outline"} className="h-4 px-1.5 font-mono text-[10px] tabular-nums">
+                <span className="text-[10px] tabular-nums opacity-70">
                   {s === "Semua" ? (stats.total ?? 0) : (stats[s] ?? 0)}
-                </Badge>
+                </span>
               </ToggleGroupItem>
             ))}
           </ToggleGroup>
 
-          <div className="flex items-center gap-2">
-            <ExportPdfButton jenis={jenis} status={status} q={q} rows={rows} />
-            <InputGroup className="w-full md:max-w-xs">
+          <div className="flex flex-nowrap items-center gap-2">
+            <input
+              type="month"
+              value={bulan}
+              onChange={(e) => resetFilter(() => setBulan(e.target.value))}
+              aria-label="Filter bulan"
+              title="Filter bulan"
+              className="h-9 shrink-0 rounded-lg border border-input bg-transparent px-2.5 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+            />
+            <InputGroup className="w-full md:w-64">
               <InputGroupAddon><SearchIcon /></InputGroupAddon>
               <InputGroupInput
                 value={q}
@@ -220,12 +247,13 @@ export function SuratHalaman({ jenis }: { jenis: Jenis }) {
               />
               {q ? (
                 <InputGroupAddon align="inline-end">
-                  <InputGroupButton size="icon-xs" variant="ghost" onClick={() => resetFilter(() => setQ(""))} title="Bersihkan pencarian">
+                  <InputGroupButton size="icon-sm" variant="ghost" onClick={() => resetFilter(() => setQ(""))} aria-label="Bersihkan pencarian">
                     <XIcon />
                   </InputGroupButton>
                 </InputGroupAddon>
               ) : null}
             </InputGroup>
+            <ExportPdfButton jenis={jenis} status={status} q={q} rows={rows} />
           </div>
         </div>
 
@@ -257,7 +285,17 @@ export function SuratHalaman({ jenis }: { jenis: Jenis }) {
                 <Table className="min-w-[920px] text-sm">
                   <TableHeader className="bg-muted/50 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase [&_th]:h-auto [&_th]:px-4 [&_th]:py-3">
                     <TableRow>
-                      <TableHead>Agenda</TableHead>
+                      <TableHead>
+                        <button
+                          type="button"
+                          onClick={() => resetFilter(() => setSort((s) => (s === "baru" ? "lama" : "baru")))}
+                          aria-label={sort === "baru" ? "Urut terbaru, klik untuk terlama" : "Urut terlama, klik untuk terbaru"}
+                          className="flex items-center gap-1 font-semibold uppercase transition hover:text-foreground"
+                        >
+                          Agenda
+                          <ArrowDownUpIcon className={cn("size-3", sort === "baru" ? "text-primary" : "text-muted-foreground/40")} />
+                        </button>
+                      </TableHead>
                       <TableHead>Nomor &amp; Tanggal</TableHead>
                       <TableHead>{isMasuk ? "Pengirim" : "Tujuan"}</TableHead>
                       <TableHead>Perihal</TableHead>
@@ -273,7 +311,7 @@ export function SuratHalaman({ jenis }: { jenis: Jenis }) {
                     {rows.map((s) => (
                       <TableRow key={s.id} className="align-top transition hover:bg-muted/40">
                         <TableCell className="px-4 py-3">
-                          <span className="rounded-md bg-primary/5 px-2 py-1 font-mono text-xs font-bold text-primary">{s.no_agenda || "-"}</span>
+                          <span className="rounded-md bg-accent-gold/10 px-2 py-1 font-mono text-xs font-bold text-accent-gold">{s.no_agenda || "-"}</span>
                         </TableCell>
                         <TableCell className="px-4 py-3">
                           <p className="font-mono text-xs">{s.no_surat || "-"}</p>
@@ -297,7 +335,7 @@ export function SuratHalaman({ jenis }: { jenis: Jenis }) {
                         <TableCell className="px-4 py-3"><Chip label={s.status} /></TableCell>
                         <TableCell className="px-4 py-3">
                           {s.file_id ? (
-                            <Button type="button" variant="ghost" size="xs" onClick={() => setPreview(s)} title={s.file_name || "Pratinjau lampiran"} className="bg-primary/5 font-semibold text-primary hover:bg-primary/10 hover:text-primary">
+                            <Button type="button" variant="ghost" size="sm" onClick={() => setPreview(s)} aria-label={`Lihat lampiran ${s.file_name || "surat " + (s.no_agenda || "")}`} className="bg-primary/10 font-semibold text-primary hover:bg-primary/15 hover:text-primary">
                               <FileTextIcon /> Lihat
                             </Button>
                           ) : (
@@ -310,13 +348,11 @@ export function SuratHalaman({ jenis }: { jenis: Jenis }) {
                               <Tooltip>
                                 <TooltipTrigger
                                   render={
-                                    <Button variant="ghost" size="icon" onClick={() => { setEdit(s); setFormOpen(true) }} className="text-muted-foreground hover:bg-primary/10 hover:text-primary">
+                                    <Button variant="ghost" size="icon" onClick={() => { setEdit(s); setFormOpen(true) }} aria-label={`Ubah surat ${s.no_agenda || ""}`} className="text-muted-foreground hover:bg-primary/10 hover:text-primary">
                                       <PencilIcon />
                                     </Button>
                                   }
-                                >
-                                  <span className="sr-only">Ubah surat</span>
-                                </TooltipTrigger>
+                                />
                                 <TooltipContent>Ubah surat</TooltipContent>
                               </Tooltip>
                             </TooltipProvider>
@@ -324,13 +360,11 @@ export function SuratHalaman({ jenis }: { jenis: Jenis }) {
                               <Tooltip>
                                 <TooltipTrigger
                                   render={
-                                    <Button variant="ghost" size="icon" onClick={() => setDel(s)} className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive">
+                                    <Button variant="ghost" size="icon" onClick={() => setDel(s)} aria-label={`Hapus surat ${s.no_agenda || ""}`} className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive">
                                       <Trash2Icon />
                                     </Button>
                                   }
-                                >
-                                  <span className="sr-only">Hapus surat</span>
-                                </TooltipTrigger>
+                                />
                                 <TooltipContent>Hapus surat</TooltipContent>
                               </Tooltip>
                             </TooltipProvider>
@@ -348,13 +382,13 @@ export function SuratHalaman({ jenis }: { jenis: Jenis }) {
                   Halaman {page} dari {totalPages} • {total} surat
                 </p>
                 <div className="flex items-center gap-1">
-                  <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
+                  <Button variant="outline" size="sm" className="h-9" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
                     <ChevronLeftIcon /> Prev
                   </Button>
-                  <span className="rounded-lg border border-primary bg-primary px-3 py-1.5 font-mono text-sm font-semibold text-primary-foreground tabular-nums">
+                  <span className="rounded-lg border border-primary bg-primary px-3 py-1.5 text-sm font-semibold text-primary-foreground tabular-nums">
                     {page}
                   </span>
-                  <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
+                  <Button variant="outline" size="sm" className="h-9" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
                     Next <ChevronRightIcon />
                   </Button>
                 </div>
@@ -408,7 +442,7 @@ export function SuratHalaman({ jenis }: { jenis: Jenis }) {
               }}
               className="bg-destructive text-white hover:bg-destructive/90"
             >
-              {busy ? <Trash2Icon className="animate-pulse" /> : <Trash2Icon />}
+              <Trash2Icon />
               Hapus
             </AlertDialogAction>
           </AlertDialogFooter>

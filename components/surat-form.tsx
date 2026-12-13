@@ -100,9 +100,66 @@ function fromSurat(s: Surat, jenis: Jenis): FormState {
 }
 
 /**
- * Dialog form surat — satu komponen untuk create (tanpa `surat`) dan edit (dengan `surat`).
+ * Dialog form surat: satu komponen untuk create (tanpa `surat`) dan edit (dengan `surat`).
  * create: POST /api/surat (no. agenda dibuat server). edit: PUT /api/surat/:id.
  */
+function Field({
+  id,
+  label,
+  required,
+  className,
+  children,
+}: {
+  id: string
+  label: string
+  required?: boolean
+  className?: string
+  children: React.ReactNode
+}) {
+  return (
+    <div className={className}>
+      <Label htmlFor={id}>
+        {label}
+        {required ? <span className="text-destructive">*</span> : null}
+      </Label>
+      <div className="mt-1">{children}</div>
+    </div>
+  )
+}
+
+function FieldSelect({
+  id,
+  label,
+  value,
+  onChange,
+  placeholder,
+  options,
+}: {
+  id: string
+  label: string
+  value: string
+  onChange: (v: string) => void
+  placeholder: string
+  options: string[]
+}) {
+  return (
+    <Field id={id} label={label}>
+      <Select value={value} onValueChange={(v) => onChange(v ?? "")}>
+        <SelectTrigger id={id} className="h-9 w-full data-[size=default]:h-9">
+          <SelectValue placeholder={placeholder} />
+        </SelectTrigger>
+        <SelectContent>
+          {[...new Set([...options, value])].filter(Boolean).map((k) => (
+            <SelectItem key={k} value={k}>
+              {k}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </Field>
+  )
+}
+
 export function SuratFormDialog({
   jenis,
   surat,
@@ -172,7 +229,7 @@ export function SuratFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => !saving && onOpenChange(o)}>
-      <DialogContent className="max-h-[calc(100svh-2rem)] gap-0 overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="max-h-[calc(100svh-2rem)] gap-0 overflow-y-auto p-5 sm:max-w-2xl">
         <DialogHeader className="text-left">
           <DialogTitle className="text-sm font-bold">
             {isEdit ? `Ubah Surat ${isMasuk ? "Masuk" : "Keluar"}` : `Catat Surat ${isMasuk ? "Masuk" : "Keluar"}`}
@@ -186,172 +243,158 @@ export function SuratFormDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={submit}>
-          {/* grid 6 kolom: 3 kolom = span-2, 2 kolom = span-3, penuh = span-6 */}
-          <div className="grid gap-4 py-2 sm:grid-cols-6">
-            <div className="sm:col-span-3">
-              <Label htmlFor={`no_surat-${jenis}`}>Nomor Surat *</Label>
+        <form onSubmit={submit} className="flex flex-col gap-3 pt-3">
+          <div className="grid gap-x-3 gap-y-2.5 sm:grid-cols-6">
+            <Field id={`no_surat-${jenis}`} label="Nomor Surat" required className="sm:col-span-3">
               <Input
                 id={`no_surat-${jenis}`}
                 value={form.no_surat}
                 onChange={set("no_surat")}
                 required
-                className="mt-1.5"
+                aria-required="true"
+                className="h-9"
                 placeholder={isMasuk ? "mis. 001/SMANSA/VIII/2026" : "mis. 002/SMANSA/VIII/2026"}
               />
-            </div>
+            </Field>
+
             {isMasuk ? (
-              <div className="sm:col-span-3">
-                <Label htmlFor={`tgl_terima-${jenis}`}>Tanggal Diterima</Label>
-                <Input id={`tgl_terima-${jenis}`} type="date" value={form.tgl_terima} onChange={set("tgl_terima")} className="mt-1.5" />
-              </div>
+              <Field id={`tgl_terima-${jenis}`} label="Tanggal Diterima" className="sm:col-span-3">
+                <Input id={`tgl_terima-${jenis}`} type="date" value={form.tgl_terima} onChange={set("tgl_terima")} className="h-9" />
+              </Field>
             ) : (
               <div className="sm:col-span-3">
-                <Label>Cara Kirim</Label>
-                <Select value={form.cara_kirim} onValueChange={(v) => setForm((f) => ({ ...f, cara_kirim: v ?? "" }))}>
-                  <SelectTrigger className="mt-1.5 w-full">
-                    <SelectValue placeholder="Pilih cara kirim" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {CARA_KIRIM.map((k) => (<SelectItem key={k} value={k}>{k}</SelectItem>))}
-                  </SelectContent>
-                </Select>
+                <FieldSelect
+                  id={`cara_kirim-${jenis}`}
+                  label="Cara Kirim"
+                  value={form.cara_kirim}
+                  onChange={(v) => setForm((f) => ({ ...f, cara_kirim: v }))}
+                  placeholder="Pilih cara kirim"
+                  options={CARA_KIRIM}
+                />
               </div>
             )}
 
-            {/* 1 baris 3 kolom: Tanggal Surat | Sifat | Kode Klasifikasi */}
+            <Field id={`tgl_surat-${jenis}`} label="Tanggal Surat" className="sm:col-span-2">
+              <Input id={`tgl_surat-${jenis}`} type="date" value={form.tgl_surat} onChange={set("tgl_surat")} className="h-9" />
+            </Field>
             <div className="sm:col-span-2">
-              <Label htmlFor={`tgl_surat-${jenis}`}>Tanggal Surat</Label>
-              <Input id={`tgl_surat-${jenis}`} type="date" value={form.tgl_surat} onChange={set("tgl_surat")} className="mt-1.5" />
+              <FieldSelect
+                id={`sifat-${jenis}`}
+                label="Sifat Surat"
+                value={form.sifat}
+                onChange={(v) => setForm((f) => ({ ...f, sifat: v }))}
+                placeholder="Pilih sifat"
+                options={SIFAT}
+              />
             </div>
             <div className="sm:col-span-2">
-              <Label>Sifat Surat</Label>
-              <Select value={form.sifat} onValueChange={(v) => setForm((f) => ({ ...f, sifat: v ?? "" }))}>
-                <SelectTrigger className="mt-1.5 w-full">
-                  <SelectValue placeholder="Pilih sifat" />
-                </SelectTrigger>
-                <SelectContent>
-                  {SIFAT.map((k) => (<SelectItem key={k} value={k}>{k}</SelectItem>))}
-                </SelectContent>
-              </Select>
+              <FieldSelect
+                id={`status-${jenis}`}
+                label="Status"
+                value={form.status}
+                onChange={(v) => setForm((f) => ({ ...f, status: v }))}
+                placeholder="Pilih status"
+                options={STATUS[jenis]}
+              />
             </div>
-            <div className="sm:col-span-6">
-              <Label>Kode Klasifikasi</Label>
-              <Select
-                value={form.kode_klasifikasi}
-                onValueChange={(v) =>
-                  setForm((f) => ({ ...f, kode_klasifikasi: v ?? "" }))
-                }
 
-              >
-                <SelectTrigger className="mt-1.5 w-full">
+            <Field id={`klasifikasi-${jenis}`} label="Kode Klasifikasi" className="sm:col-span-6">
+              <Select value={form.kode_klasifikasi} onValueChange={(v) => setForm((f) => ({ ...f, kode_klasifikasi: v ?? "" }))}>
+                <SelectTrigger id={`klasifikasi-${jenis}`} className="h-9 w-full data-[size=default]:h-9">
                   <SelectValue placeholder="Pilih klasifikasi" />
                 </SelectTrigger>
                 <SelectContent>
                   {klasifikasiTree.map((root) => (
-                    <SelectGroup key={root.kode}>
-                      <SelectLabel>{`${root.kode} — ${root.nama}`}</SelectLabel>
+                    <SelectGroup key={`${root.kode}|${root.nama}`}>
+                      <SelectLabel>{`${root.kode} - ${root.nama}`}</SelectLabel>
                       {root.children?.length
                         ? root.children.map((sub) =>
                             sub.children?.length ? (
-                              <Fragment key={sub.kode}>
+                              <Fragment key={`${sub.kode}|${sub.nama}`}>
                                 {sub.children.map((leaf) => (
-                                  <SelectItem key={leaf.kode} value={leaf.kode}>
-                                    {`${leaf.kode} — ${leaf.nama}`}
+                                  <SelectItem key={`${leaf.kode}|${leaf.nama}`} value={leaf.kode}>
+                                    {`${leaf.kode} - ${leaf.nama}`}
                                   </SelectItem>
                                 ))}
                               </Fragment>
                             ) : (
-                              <SelectItem key={sub.kode} value={sub.kode}>
-                                {`${sub.kode} — ${sub.nama}`}
+                              <SelectItem key={`${sub.kode}|${sub.nama}`} value={sub.kode}>
+                                {`${sub.kode} - ${sub.nama}`}
                               </SelectItem>
                             ),
                           )
                         : (
-                          <SelectItem key={root.kode} value={root.kode}>
-                            {`${root.kode} — ${root.nama}`}
+                          <SelectItem key={`${root.kode}|${root.nama}`} value={root.kode}>
+                            {`${root.kode} - ${root.nama}`}
                           </SelectItem>
                         )}
                     </SelectGroup>
                   ))}
                   {form.kode_klasifikasi && !klasifikasiFlat.some((k) => k.kode === form.kode_klasifikasi) ? (
                     <SelectGroup>
-                      <SelectLabel>(kode lama)</SelectLabel>
+                      <SelectLabel>Kode lama</SelectLabel>
                       <SelectItem value={form.kode_klasifikasi}>{form.kode_klasifikasi}</SelectItem>
                     </SelectGroup>
                   ) : null}
                 </SelectContent>
               </Select>
-            </div>
+            </Field>
 
-            <div className="sm:col-span-6">
-              <Label htmlFor={`pihak-${jenis}`}>{isMasuk ? "Pengirim / Instansi Asal" : "Tujuan / Alamat Yang Dituju"}</Label>
+            <Field
+              id={`pihak-${jenis}`}
+              label={isMasuk ? "Pengirim / Instansi Asal" : "Tujuan / Alamat Yang Dituju"}
+              className="sm:col-span-6"
+            >
               <Input
                 id={`pihak-${jenis}`}
                 value={isMasuk ? form.pengirim : form.tujuan}
                 onChange={set(isMasuk ? "pengirim" : "tujuan")}
-                className="mt-1.5"
+                className="h-9"
                 placeholder={isMasuk ? "mis. Dinas Pendidikan Jawa Barat" : "mis. Cabang Dinas Pendidikan Wilayah IV"}
               />
-            </div>
+            </Field>
 
-            <div className="sm:col-span-6">
-              <Label htmlFor={`perihal-${jenis}`}>Perihal / Isi Ringkas</Label>
-              <Textarea id={`perihal-${jenis}`} value={form.perihal} onChange={set("perihal")} rows={2} className="mt-1.5" placeholder="mis. Undangan rapat koordinasi" />
-            </div>
+            <Field id={`perihal-${jenis}`} label="Perihal / Isi Ringkas" className="sm:col-span-6">
+              <Textarea
+                id={`perihal-${jenis}`}
+                value={form.perihal}
+                onChange={set("perihal")}
+                rows={2}
+                placeholder="mis. Undangan rapat koordinasi"
+              />
+            </Field>
 
             {isMasuk ? (
-              <>
-                <div className="sm:col-span-3">
-                  <Label htmlFor={`disposisi-${jenis}`}>Tujuan Disposisi</Label>
-                  <Input id={`disposisi-${jenis}`} value={form.tujuan_disposisi} onChange={set("tujuan_disposisi")} className="mt-1.5" placeholder="Kepala Sekolah / Wakasek / TU" />
-                </div>
-                <div className="sm:col-span-3">
-                  <Label>Status</Label>
-                  <Select value={form.status} onValueChange={(v) => setForm((f) => ({ ...f, status: v ?? "" }))}>
-                    <SelectTrigger className="mt-1.5 w-full">
-                      <SelectValue placeholder="Pilih status" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {[...new Set([...STATUS[jenis], form.status])].filter(Boolean).map((k) => (<SelectItem key={k} value={k}>{k}</SelectItem>))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </>
-            ) : (
-              <div className="sm:col-span-3">
-                <Label>Status</Label>
-                <Select value={form.status} onValueChange={(v) => setForm((f) => ({ ...f, status: v ?? "" }))}>
-                  <SelectTrigger className="mt-1.5 w-full">
-                    <SelectValue placeholder="Pilih status" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {[...new Set([...STATUS[jenis], form.status])].filter(Boolean).map((k) => (<SelectItem key={k} value={k}>{k}</SelectItem>))}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
+              <Field id={`disposisi-${jenis}`} label="Tujuan Disposisi" className="sm:col-span-6">
+                <Input
+                  id={`disposisi-${jenis}`}
+                  value={form.tujuan_disposisi}
+                  onChange={set("tujuan_disposisi")}
+                  className="h-9"
+                  placeholder="Kepala Sekolah / Wakasek / TU"
+                />
+              </Field>
+            ) : null}
 
-            {/* Unggah langsung ke Drive (mode edit: dengan id → tautan tersimpan di baris ini). */}
-            <div className="sm:col-span-6">
-              <LampiranField
-                value={lampiran}
-                jenis={jenis}
-                id={surat?.id}
-                onChange={(l) => setLampiran(l)}
-                label={isMasuk ? "Scan Surat Masuk (PDF / gambar)" : "Scan Surat Keluar (PDF / gambar)"}
-              />
-            </div>
+            <LampiranField
+              value={lampiran}
+              jenis={jenis}
+              id={surat?.id}
+              onChange={(l) => setLampiran(l)}
+              label={isMasuk ? "Scan Surat Masuk (PDF / gambar)" : "Scan Surat Keluar (PDF / gambar)"}
+            />
           </div>
 
-          {err ? <p className="text-xs font-medium text-destructive">{err}</p> : null}
+          <p role="status" aria-live="polite" className="text-xs font-medium text-destructive">
+            {err}
+          </p>
 
-          <Separator className="mt-4" />
-          <DialogFooter className="mt-4">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>
+          <Separator className="mt-1" />
+          <DialogFooter>
+            <Button type="button" variant="outline" className="h-9" onClick={() => onOpenChange(false)} disabled={saving}>
               Batal
             </Button>
-            <Button type="submit" disabled={saving}>
+            <Button type="submit" className="h-9" disabled={saving}>
               {saving ? <Spinner /> : <CheckIcon />}
               {saving ? "Menyimpan..." : isEdit ? "Simpan Perubahan" : `Simpan Surat ${isMasuk ? "Masuk" : "Keluar"}`}
             </Button>

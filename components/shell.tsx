@@ -33,7 +33,7 @@ const MENU = [
   { href: "/users", label: "Users", icon: UsersIcon, adminOnly: true },
 ]
 
-export function Shell({ children }: { children: React.ReactNode }) {
+export function Shell({ children, wide }: { children: React.ReactNode; wide?: boolean }) {
   const pathname = usePathname()
   const { data: session } = useSession()
   const user = session?.user
@@ -72,13 +72,13 @@ export function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-svh bg-background">
       {/* Navbar atas */}
-      <header className="sticky top-0 z-40 bg-primary text-primary-foreground shadow-md">
-        <div className="mx-auto flex h-14 max-w-7xl items-center gap-2 px-4 md:px-6 lg:px-8">
+      <header className="sticky top-0 z-40 bg-primary text-primary-foreground">
+        <div className={cn("mx-auto flex h-14 items-center gap-2 px-4 md:px-6 lg:px-8", !wide && "max-w-7xl")}>
           <Link href="/dashboard" className="flex shrink-0 items-center gap-2">
             <BrandLogo className="size-8 rounded-lg" />
             <span className="hidden leading-tight sm:block">
               <span className="block text-sm font-bold">Persuratan</span>
-              <span className="block text-[10px] text-foreground/60">SMAN 1 Bantarujeg</span>
+              <span className="block text-[10px] text-primary-foreground/75">SMAN 1 Bantarujeg</span>
             </span>
           </Link>
 
@@ -93,7 +93,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                   href={m.href}
                   className={cn(
                     "flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition",
-                    active ? "bg-black/10 text-foreground" : "text-foreground/70 hover:bg-black/5 hover:text-foreground",
+                    active ? "bg-black/20 text-primary-foreground" : "text-primary-foreground/80 hover:bg-white/10 hover:text-primary-foreground",
                   )}
                 >
                   <Icon className="size-4" />
@@ -108,22 +108,22 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={openCreate}
-              className="hidden h-8 items-center gap-1.5 rounded-lg bg-foreground px-3 text-xs font-semibold text-background transition hover:bg-foreground/85 sm:flex"
+              className="hidden h-8 items-center gap-1.5 rounded-lg bg-accent-gold px-3 text-xs font-semibold text-white transition hover:brightness-110 sm:flex"
             >
               <CheckCircle2Icon className="size-3.5" />
               Catat Surat
             </button>
 
             <DropdownMenu>
-              <DropdownMenuTrigger className="flex items-center gap-2.5 rounded-lg bg-black/10 py-1 pr-2 pl-2.5 text-left transition hover:bg-black/15 focus-visible:outline-2 focus-visible:outline-foreground/40">
+              <DropdownMenuTrigger className="flex items-center gap-2.5 rounded-lg bg-white/10 py-1 pr-2 pl-2.5 text-left transition hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-primary-foreground/60">
                 <Avatar className="size-7 text-[11px]">
-                  <AvatarFallback className="bg-black/15 font-bold">{initials}</AvatarFallback>
+                  <AvatarFallback className="bg-white/20 font-bold">{initials}</AvatarFallback>
                 </Avatar>
                 <span className="hidden max-w-44 leading-tight sm:block">
                   <span className="block truncate text-xs font-semibold">{user?.name || "Petugas"}</span>
-                  <span className="block truncate text-[10px] text-foreground/60">{user?.email}</span>
+                  <span className="block truncate text-[10px] text-primary-foreground/75">{user?.email}</span>
                 </span>
-                <ChevronDownIcon className="hidden size-3.5 text-foreground/60 sm:block" />
+                <ChevronDownIcon className="hidden size-3.5 text-primary-foreground/75 sm:block" />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" side="bottom" sideOffset={8} className="min-w-56">
                 <DropdownMenuGroup>
@@ -143,7 +143,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl px-4 py-6 md:px-6 lg:px-8">{children}</main>
+      <main className={cn("mx-auto px-4 py-6 md:px-6 lg:px-8", !wide && "max-w-7xl")}>{children}</main>
 
       {/* Modal create global — terpasang di semua halaman ber-Shell */}
       {createOpen ? (

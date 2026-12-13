@@ -210,7 +210,7 @@ export default function DashboardPage() {
 
               <Card className="bg-primary/5">
                 <CardContent className="flex items-center gap-3 p-4">
-                  <div className="grid size-10 place-items-center rounded-lg bg-primary text-primary-foreground">
+                  <div className="grid size-10 place-items-center rounded-lg bg-primary/10 text-primary">
                     <CheckCircle2Icon className="size-5" />
                   </div>
                   <div className="min-w-0 flex-1">
@@ -229,7 +229,7 @@ export default function DashboardPage() {
 
               <Link href="/surat-masuk">
                 <Card className="flex items-center gap-3 p-4 transition hover:border-primary/40 hover:shadow-md">
-                  <div className="grid size-10 place-items-center rounded-lg bg-primary text-primary-foreground">
+                  <div className="grid size-10 place-items-center rounded-lg bg-primary/10 text-primary">
                     <MailPlusIcon className="size-5" />
                   </div>
                   <div className="min-w-0">

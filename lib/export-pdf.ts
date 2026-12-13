@@ -60,7 +60,8 @@ async function exportPdf(
     import("pdfmake/build/vfs_fonts.js"),
   ])
   const vfsObj = (vfs as { default?: unknown }).default ?? vfs
-  pdfMake.vfs = vfsObj as Record<string, string>
+  // pdfmake 0.3.x tidak lagi punya properti `.vfs`; font didaftarkan lewat addVirtualFileSystem.
+  pdfMake.addVirtualFileSystem(vfsObj as Record<string, string>)
 
   const ket = meta.filter && meta.filter !== "Semua" ? `Filter status: ${meta.filter}` : ""
   const cari = meta.search ? `Pencarian: "${sanitize(meta.search)}"` : ""

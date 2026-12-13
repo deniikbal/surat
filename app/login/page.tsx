@@ -139,7 +139,7 @@ export default function LoginPage() {
           <BrandLogo className="size-9 rounded-lg" />
           <div>
             <p className="text-sm font-bold">Persuratan</p>
-            <p className="text-[11px] text-foreground/60">SMAN 1 Bantarujeg</p>
+            <p className="text-[11px] text-primary-foreground/75">SMAN 1 Bantarujeg</p>
           </div>
         </div>
 
@@ -147,7 +147,7 @@ export default function LoginPage() {
           <h2 className="text-3xl font-bold leading-snug">
             Kelola agenda surat masuk &amp; keluar dalam satu tempat.
           </h2>
-          <ul className="mt-7 space-y-3.5 text-sm text-foreground/75">
+          <ul className="mt-7 space-y-3.5 text-sm text-primary-foreground/85">
             {[
               "Nomor agenda otomatis (SM-001, SK-001, ...)",
               "Register bisa dicari & difilter per status",

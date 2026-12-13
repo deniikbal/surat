@@ -1,7 +1,7 @@
 declare module "pdfmake/build/pdfmake.js" {
   interface PdfMakeDoc {}
   interface PdfMakeInstance {
-    vfs: Record<string, string>
+    addVirtualFileSystem: (vfs: Record<string, string>) => void
     createPdf: (doc: unknown) => { download: (filename?: string) => void }
   }
   const pdfMake: PdfMakeInstance

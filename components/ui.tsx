@@ -25,10 +25,10 @@ export function relativeDay(v: string | null | undefined) {
 }
 
 const STATUS_COLOR: Record<string, string> = {
-  "Belum Diproses": "bg-destructive/10 text-destructive border-transparent",
-  "Dalam Proses": "bg-warning/10 text-warning border-transparent",
+  "Belum Diproses": "bg-warning/10 text-warning border-transparent",
+  "Dalam Proses": "bg-info/10 text-info border-transparent",
   Selesai: "bg-success/10 text-success border-transparent",
-  Draft: "bg-warning/10 text-warning border-transparent",
+  Draft: "bg-muted text-muted-foreground border-transparent",
   Dikirim: "bg-success/10 text-success border-transparent",
   Arsip: "bg-muted text-muted-foreground border-transparent",
 }
@@ -36,7 +36,7 @@ const SIFAT_COLOR: Record<string, string> = {
   Biasa: "bg-muted text-muted-foreground border-transparent",
   Penting: "bg-warning/10 text-warning border-transparent",
   Segera: "bg-destructive/10 text-destructive border-transparent",
-  Rahasia: "bg-primary/10 text-primary border-transparent",
+  Rahasia: "bg-accent-gold/10 text-accent-gold border-transparent",
 }
 
 export function Chip({ label, kind = "status" }: { label: string; kind?: "status" | "sifat" }) {

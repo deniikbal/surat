@@ -29,12 +29,18 @@ export async function GET(request: NextRequest) {
 
     const status = sp.get("status")?.trim() || ""
     const q = sp.get("q")?.trim() || ""
+    const bulan = /^\d{4}-\d{2}$/.test(sp.get("bulan")?.trim() || "") ? sp.get("bulan")!.trim() : ""
+    const sort = sp.get("sort") === "lama" ? "lama" : "baru"
 
     const where: string[] = []
     const params: unknown[] = []
     if (status && (cfg.statuses as readonly string[]).includes(status)) {
       params.push(status)
       where.push(`status = $${params.length}`)
+    }
+    if (bulan) {
+      params.push(`${bulan}-01`)
+      where.push(`date_trunc('month', ${cfg.dateOrder}) = $${params.length}::date`)
     }
     if (q) {
       params.push(`%${q}%`)
@@ -54,7 +60,7 @@ export async function GET(request: NextRequest) {
         `SELECT ${cfg.columns}
          FROM ${cfg.table}
          ${whereSql}
-         ORDER BY (${cfg.dateOrder}::date) DESC NULLS LAST, id DESC
+         ORDER BY (${cfg.dateOrder}::date) ${sort === "lama" ? "ASC NULLS LAST" : "DESC NULLS LAST"}, id ${sort === "lama" ? "ASC" : "DESC"}
          LIMIT ${perPage} OFFSET ${(page - 1) * perPage}`,
         params,
       ),
