@@ -37,6 +37,7 @@ export function PreviewModal({ item, onClose }: { item: PreviewItem | null; onCl
           <Button
             variant="ghost"
             size="sm"
+            nativeButton={false}
             render={
               <a
                 href={`https://drive.google.com/uc?export=download&id=${item.fileId}`}

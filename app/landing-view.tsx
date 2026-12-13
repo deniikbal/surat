@@ -51,7 +51,7 @@ export default function LandingPage() {
             <span className="block text-[10px] text-muted-foreground">SMAN 1 Bantarujeg</span>
           </div>
           <div className="ml-auto">
-            <Button render={<Link href="/login" />} size="sm" className="h-9">
+            <Button nativeButton={false} render={<Link href="/login" />} size="sm" className="h-9">
               Masuk <ArrowRightIcon />
             </Button>
           </div>
@@ -73,10 +73,10 @@ export default function LandingPage() {
           digital di Google Drive. Semua rekam jejak surat SMAN 1 Bantarujeg dalam satu tempat.
         </p>
         <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-          <Button render={<Link href="/login" />} size="lg" className="h-11 px-6">
+          <Button nativeButton={false} render={<Link href="/login" />} size="lg" className="h-11 px-6">
             Masuk Sekarang <ArrowRightIcon />
           </Button>
-          <Button render={<Link href="/login" />} variant="outline" size="lg" className="h-11 px-6">
+          <Button nativeButton={false} render={<Link href="/login" />} variant="outline" size="lg" className="h-11 px-6">
             <LockIcon /> Akses Khusus Petugas
           </Button>
         </div>
